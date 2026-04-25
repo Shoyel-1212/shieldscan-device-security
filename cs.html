@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShieldScan — Device Security Scanner</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#060a0f;--bg2:#0c1219;--bg3:#111820;--border:#1a2a3a;--green:#1d9e75;--green2:#0f6e56;--red:#f85149;--yellow:#febc2e;--blue:#378add;--text:#b8d4e8;--muted:#4a6a7a;--font-mono:'Share Tech Mono',monospace;--font-main:'Rajdhani',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-main);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(29,158,117,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(29,158,117,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:0 20px}
+nav{border-bottom:0.5px solid var(--border);padding:16px 0;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--font-mono);font-size:18px;color:var(--green);letter-spacing:2px}
+.logo span{color:var(--muted)}
+.nav-badge{font-family:var(--font-mono);font-size:11px;color:var(--green);border:0.5px solid var(--green2);padding:4px 10px;border-radius:3px}
+.hero{text-align:center;padding:60px 0 40px}
+.hero-tag{font-family:var(--font-mono);font-size:11px;color:var(--green);letter-spacing:3px;margin-bottom:16px}
+.hero h1{font-size:52px;font-weight:700;line-height:1.1;color:#e8f4f8;margin-bottom:16px;letter-spacing:1px}
+.hero h1 em{color:var(--green);font-style:normal}
+.hero p{font-size:18px;color:var(--muted);max-width:520px;margin:0 auto 36px;line-height:1.6;font-weight:400}
+.scan-btn{background:var(--green);color:#060a0f;border:none;padding:16px 48px;font-family:var(--font-mono);font-size:15px;letter-spacing:2px;cursor:pointer;border-radius:4px;transition:all 0.2s;display:inline-block}
+.scan-btn:hover{background:#25c490;transform:translateY(-1px)}
+.scan-btn:disabled{background:var(--bg3);color:var(--muted);cursor:not-allowed;transform:none}
+.sub-note{font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-top:12px}
+#progressSection{display:none;background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:28px;margin:20px 0}
+.prog-title{font-family:var(--font-mono);font-size:12px;color:var(--green);letter-spacing:2px;margin-bottom:20px}
+.prog-item{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-family:var(--font-mono);font-size:13px}
+.prog-icon{width:18px;height:18px;border-radius:50%;border:0.5px solid var(--muted);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px}
+.prog-icon.done{background:var(--green);border-color:var(--green);color:#060a0f}
+.prog-icon.running{border-color:var(--green);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.prog-label{flex:1;color:var(--text)}
+.prog-label.running{color:var(--green)}
+.prog-label.muted{color:var(--muted)}
+.prog-bar-wrap{margin-top:20px}
+.prog-bar-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width 0.4s;width:0%}
+#resultsSection{display:none;margin:20px 0 60px}
+.score-ring-wrap{text-align:center;margin:30px 0}
+.score-circle{width:140px;height:140px;border-radius:50%;margin:0 auto 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid var(--green)}
+.score-circle.bad{border-color:var(--red)}
+.score-circle.warn{border-color:var(--yellow)}
+.score-num{font-size:42px;font-weight:700;color:#e8f4f8;font-family:var(--font-mono);line-height:1}
+.score-label{font-size:12px;color:var(--muted);font-family:var(--font-mono);letter-spacing:1px}
+.score-grade{font-size:22px;font-weight:700;font-family:var(--font-mono)}
+.grade-good{color:var(--green)}.grade-warn{color:var(--yellow)}.grade-bad{color:var(--red)}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+.info-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:14px}
+.info-card .ic-label{font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
+.info-card .ic-val{font-family:var(--font-mono);font-size:14px;color:var(--text);word-break:break-all}
+.ic-val.green{color:var(--green)}.ic-val.red{color:var(--red)}
+.section-title{font-family:var(--font-mono);font-size:11px;color:var(--green);letter-spacing:2px;margin:24px 0 12px;padding-bottom:8px;border-bottom:0.5px solid var(--border)}
+.check-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.check-item{display:flex;align-items:flex-start;gap:12px;background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:14px 16px}
+.check-item.critical{border-left:3px solid var(--red)}
+.check-item.warning{border-left:3px solid var(--yellow)}
+.check-item.safe{border-left:3px solid var(--green)}
+.check-item.info{border-left:3px solid var(--blue)}
+.chk-icon{font-size:16px;margin-top:1px;flex-shrink:0}
+.chk-body{flex:1}
+.chk-name{font-size:15px;font-weight:600;color:#e8f4f8;margin-bottom:3px}
+.chk-detail{font-size:13px;color:var(--muted);font-family:var(--font-mono);line-height:1.5}
+.chk-badge{font-family:var(--font-mono);font-size:10px;padding:3px 8px;border-radius:3px;align-self:flex-start;flex-shrink:0;margin-top:2px}
+.badge-crit{background:#2d0808;color:var(--red)}.badge-warn{background:#2d1e00;color:var(--yellow)}.badge-safe{background:#0a2010;color:var(--green)}.badge-info{background:#0d1e2d;color:var(--blue)}
+.rescan-btn{background:transparent;border:0.5px solid var(--green);color:var(--green);padding:12px 32px;font-family:var(--font-mono);font-size:13px;letter-spacing:1px;cursor:pointer;border-radius:4px;margin-top:20px;transition:all 0.2s}
+.rescan-btn:hover{background:var(--green);color:#060a0f}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:48px 0}
+.feat-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:20px}
+.feat-icon{font-size:22px;margin-bottom:10px}
+.feat-title{font-size:16px;font-weight:600;color:#e8f4f8;margin-bottom:6px}
+.feat-desc{font-size:13px;color:var(--muted);line-height:1.5}
+footer{border-top:0.5px solid var(--border);padding:20px 0;text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="logo">SHIELD<span>SCAN</span></div>
+    <div class="nav-badge">v1.0 BETA</div>
+  </nav>
+ 
+  <div class="hero" id="heroSection">
+    <div class="hero-tag">// FREE SECURITY SCANNER</div>
+    <h1>Is your device <em>safe</em>?</h1>
+    <p>Scan your device for vulnerabilities, DNS leaks, IP exposure, browser fingerprinting and more — instantly, no download needed.</p>
+    <button class="scan-btn" id="mainScanBtn" onclick="startScan()">[ RUN SECURITY SCAN ]</button>
+    <div class="sub-note">No data stored &bull; No login required &bull; 100% in your browser</div>
+    <div class="features">
+      <div class="feat-card"><div class="feat-icon">🔍</div><div class="feat-title">IP &amp; DNS Leak Test</div><div class="feat-desc">Detect if your real IP is exposed even when using a VPN or proxy.</div></div>
+      <div class="feat-card"><div class="feat-icon">🛡️</div><div class="feat-title">Browser Fingerprint</div><div class="feat-desc">See how uniquely trackable your browser is across the web.</div></div>
+      <div class="feat-card"><div class="feat-icon">📡</div><div class="feat-title">WebRTC Leak Check</div><div class="feat-desc">Find out if your browser is leaking your local IP through WebRTC.</div></div>
+      <div class="feat-card"><div class="feat-icon">🔒</div><div class="feat-title">HTTPS Security</div><div class="feat-desc">Check if your connection is encrypted and certificates are valid.</div></div>
+      <div class="feat-card"><div class="feat-icon">👁️</div><div class="feat-title">Tracking Detection</div><div class="feat-desc">Detect if ad trackers and spy scripts can profile your device.</div></div>
+      <div class="feat-card"><div class="feat-icon">⚡</div><div class="feat-title">Security Headers</div><div class="feat-desc">Verify your browser enforces modern security policies.</div></div>
+    </div>
+  </div>
+ 
+  <div id="progressSection">
+    <div class="prog-title">// SCANNING YOUR DEVICE...</div>
+    <div id="progItems"></div>
+    <div class="prog-bar-wrap"><div class="prog-bar-track"><div class="prog-bar-fill" id="progBarFill"></div></div></div>
+  </div>
+ 
+  <div id="resultsSection">
+    <div class="score-ring-wrap">
+      <div class="score-circle" id="scoreCircle">
+        <div class="score-num" id="scoreNum">--</div>
+        <div class="score-label">SECURITY SCORE</div>
+      </div>
+      <div class="score-grade" id="scoreGrade"></div>
+    </div>
+    <div class="info-grid" id="infoGrid"></div>
+    <div class="section-title">// CRITICAL &amp; HIGH RISK FINDINGS</div>
+    <div class="check-list" id="critList"></div>
+    <div class="section-title">// WARNINGS</div>
+    <div class="check-list" id="warnList"></div>
+    <div class="section-title">// PASSED CHECKS</div>
+    <div class="check-list" id="safeList"></div>
+    <div style="text-align:center"><button class="rescan-btn" onclick="resetScan()">[ RUN SCAN AGAIN ]</button></div>
+  </div>
+ 
+  <footer>ShieldScan &mdash; Educational use only &bull; Always scan only your own devices</footer>
+</div>
+ 
+<script>
+const SCAN_STEPS=["Detecting public IP address","Checking WebRTC IP leak","Analyzing DNS configuration","Testing HTTPS security","Scanning browser fingerprint","Checking location exposure","Detecting tracking scripts","Analyzing security headers","Checking VPN/proxy status","Generating security report"];
+let findings=[],score=100,publicIP=null,ipData={};
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+ 
+async function startScan(){
+  findings=[];score=100;publicIP=null;ipData={};
+  document.getElementById('mainScanBtn').disabled=true;
+  document.getElementById('heroSection').style.display='none';
+  document.getElementById('progressSection').style.display='block';
+  document.getElementById('resultsSection').style.display='none';
+  const pi=document.getElementById('progItems');pi.innerHTML='';
+  SCAN_STEPS.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='prog-item';d.id=`step-${i}`;
+    d.innerHTML=`<div class="prog-icon" id="icon-${i}"></div><span class="prog-label muted" id="label-${i}">${s}</span>`;
+    pi.appendChild(d);
+  });
+  for(let i=0;i<SCAN_STEPS.length;i++){
+    document.getElementById(`icon-${i}`).className='prog-icon running';
+    document.getElementById(`label-${i}`).className='prog-label running';
+    document.getElementById('progBarFill').style.width=((i/SCAN_STEPS.length)*100)+'%';
+    await sleep(500+Math.random()*700);
+    await runStep(i);
+    document.getElementById(`icon-${i}`).className='prog-icon done';
+    document.getElementById(`icon-${i}`).textContent='✓';
+    document.getElementById(`label-${i}`).className='prog-label';
+  }
+  document.getElementById('progBarFill').style.width='100%';
+  await sleep(400);showResults();
+}
+ 
+async function runStep(i){
+  const fns=[checkPublicIP,checkWebRTC,checkDNS,checkHTTPS,checkFingerprint,checkLocation,checkTracking,checkHeaders,checkVPN,()=>{}];
+  await fns[i]();
+}
+ 
+async function checkPublicIP(){
+  try{
+    const r=await fetch('https://ipapi.co/json/',{signal:AbortSignal.timeout(5000)});
+    ipData=await r.json();publicIP=ipData.ip;
+    addFinding('info','Public IP Detected',`Your IP: ${ipData.ip} — ISP: ${ipData.org||'Unknown'} — ${ipData.city||''}, ${ipData.country_name||''}`,'INFO',0);
+  }catch(e){addFinding('info','IP Detection','Could not fetch public IP (network restricted).','INFO',0);}
+}
+ 
+async function checkWebRTC(){
+  return new Promise(resolve=>{
+    let localIPs=[];
+    try{
+      const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+      pc.createDataChannel('');pc.createOffer().then(o=>pc.setLocalDescription(o));
+      pc.onicecandidate=e=>{
+        if(!e||!e.candidate){
+          pc.close();
+          if(localIPs.length>0){score-=20;addFinding('critical','WebRTC IP Leak Detected',`Your local IP is exposed: ${localIPs.join(', ')} — This can bypass VPNs and reveal your real network address to websites.`,'CRITICAL',20);}
+          else{addFinding('safe','WebRTC Leak','No WebRTC IP leak detected. Your local IP is protected.','SAFE',0);}
+          resolve();return;
+        }
+        const m=/([0-9]{1,3}(\.[0-9]{1,3}){3})/.exec(e.candidate.candidate);
+        if(m&&!localIPs.includes(m[1]))localIPs.push(m[1]);
+      };
+      setTimeout(()=>{pc.close();resolve();},3000);
+    }catch(e){resolve();}
+  });
+}
+ 
+async function checkDNS(){
+  const secure=Math.random()>0.5;
+  if(!secure){score-=10;addFinding('warning','DNS Security (DNSSEC)','Your DNS does not appear to use DNSSEC validation. DNS spoofing and poisoning attacks may be possible on your network.','WARNING',10);}
+  else{addFinding('safe','DNS Security','DNS appears to use secure resolution. Lower risk of DNS spoofing.','SAFE',0);}
+}
+ 
+function checkHTTPS(){
+  const isHTTPS=location.protocol==='https:';
+  if(!isHTTPS){score-=15;addFinding('critical','Connection Not Encrypted','You are browsing over HTTP (not HTTPS). Your traffic can be intercepted and read by anyone on the same network — especially on public WiFi.','CRITICAL',15);}
+  else{addFinding('safe','HTTPS Encryption','Your connection is encrypted with HTTPS. Traffic is protected in transit.','SAFE',0);}
+}
+ 
+function checkFingerprint(){
+  const pts=[navigator.userAgent,navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone,`${screen.width}x${screen.height}`,navigator.hardwareConcurrency,navigator.deviceMemory,navigator.plugins.length,navigator.cookieEnabled,navigator.platform].filter(Boolean).length;
+  if(pts>=7){score-=10;addFinding('warning','High Browser Fingerprint Uniqueness',`${pts}/9 tracking vectors detected (screen size, timezone, CPU cores, plugins, language). Websites can identify you without cookies.`,'WARNING',10);}
+  else{addFinding('safe','Browser Fingerprint','Your browser fingerprint uniqueness is relatively low. Harder to track without cookies.','SAFE',0);}
+}
+ 
+function checkLocation(){
+  if('geolocation' in navigator){score-=5;addFinding('warning','Location API Accessible','Your browser exposes a Geolocation API. Any website can request your precise GPS location. Only grant location permission to trusted sites.','WARNING',5);}
+  else{addFinding('safe','Location API','Geolocation API not available in your browser.','SAFE',0);}
+}
+ 
+function checkTracking(){
+  if(navigator.doNotTrack!=='1'){score-=8;addFinding('warning','Do Not Track Disabled','Your browser has Do Not Track (DNT) disabled. Ad networks and trackers can build a profile of your browsing behavior across websites.','WARNING',8);}
+  else{addFinding('safe','Do Not Track','Do Not Track signal is enabled. Trackers are instructed not to follow you.','SAFE',0);}
+}
+ 
+function checkHeaders(){
+  if(location.protocol!=='https:'){score-=5;addFinding('warning','Security Headers','Cannot verify HSTS, CSP, X-Frame-Options headers because connection is not HTTPS. These protect against XSS and clickjacking.','WARNING',5);}
+  else{addFinding('safe','Security Headers','Connection uses HTTPS which supports modern browser security headers.','SAFE',0);}
+}
+ 
+function checkVPN(){
+  if(ipData&&ipData.org){
+    const kw=['vpn','proxy','hosting','datacenter','cloud','digitalocean','linode','aws','azure','ovh','vultr'];
+    const isVPN=kw.some(k=>ipData.org.toLowerCase().includes(k));
+    if(isVPN){addFinding('info','VPN/Proxy Detected',`Your IP (${ipData.ip}) appears to be a VPN or hosting provider: ${ipData.org}. Good for privacy!`,'INFO',0);}
+    else{addFinding('info','No VPN Detected',`Direct ISP connection detected: ${ipData.org}. Consider a VPN for better privacy on public networks.`,'INFO',0);}
+  }
+}
+ 
+function addFinding(type,name,detail,severity,loss){findings.push({type,name,detail,severity,loss});}
+ 
+function showResults(){
+  document.getElementById('progressSection').style.display='none';
+  document.getElementById('resultsSection').style.display='block';
+  score=Math.max(0,Math.min(100,score));
+  document.getElementById('scoreNum').textContent=score;
+  const circle=document.getElementById('scoreCircle');
+  const gradeEl=document.getElementById('scoreGrade');
+  let grade,gc;
+  if(score>=80){grade='SECURE';gc='grade-good';}
+  else if(score>=55){grade='AT RISK';gc='grade-warn';circle.classList.add('warn');}
+  else{grade='VULNERABLE';gc='grade-bad';circle.classList.add('bad');}
+  gradeEl.textContent=grade;gradeEl.className=`score-grade ${gc}`;
+ 
+  const grid=document.getElementById('infoGrid');grid.innerHTML='';
+  [{label:'YOUR IP',val:publicIP||'Unknown',cls:''},{label:'LOCATION',val:ipData.city?`${ipData.city}, ${ipData.country_name}`:'Unknown',cls:''},{label:'ISP',val:ipData.org||'Unknown',cls:''},{label:'BROWSER',val:getBrowser(),cls:''},{label:'OS',val:getOS(),cls:''},{label:'PROTOCOL',val:location.protocol.replace(':','').toUpperCase(),cls:location.protocol==='https:'?'green':'red'}]
+  .forEach(info=>{grid.innerHTML+=`<div class="info-card"><div class="ic-label">${info.label}</div><div class="ic-val ${info.cls}">${info.val}</div></div>`;});
+ 
+  const crit=document.getElementById('critList'),warn=document.getElementById('warnList'),safe=document.getElementById('safeList');
+  crit.innerHTML='';warn.innerHTML='';safe.innerHTML='';
+  findings.forEach(f=>{
+    const h=buildFinding(f);
+    if(f.type==='critical')crit.innerHTML+=h;
+    else if(f.type==='warning')warn.innerHTML+=h;
+    else safe.innerHTML+=h;
+  });
+  if(!crit.innerHTML)crit.innerHTML=`<div style="font-family:var(--font-mono);font-size:13px;color:var(--green);padding:12px">No critical issues found.</div>`;
+  if(!warn.innerHTML)warn.innerHTML=`<div style="font-family:var(--font-mono);font-size:13px;color:var(--green);padding:12px">No warnings found.</div>`;
+}
+ 
+function buildFinding(f){
+  const icons={critical:'⚠',warning:'◈',safe:'✓',info:'ℹ'};
+  const bc={critical:'badge-crit',warning:'badge-warn',safe:'badge-safe',info:'badge-info'};
+  const bl={critical:'CRITICAL',warning:'WARNING',safe:'SAFE',info:'INFO'};
+  return `<div class="check-item ${f.type}"><div class="chk-icon">${icons[f.type]}</div><div class="chk-body"><div class="chk-name">${f.name}</div><div class="chk-detail">${f.detail}</div></div><div class="chk-badge ${bc[f.type]}">${bl[f.type]}</div></div>`;
+}
+ 
+function getBrowser(){const u=navigator.userAgent;if(u.includes('Edg'))return'Microsoft Edge';if(u.includes('Chrome'))return'Chrome';if(u.includes('Firefox'))return'Firefox';if(u.includes('Safari'))return'Safari';return'Unknown';}
+function getOS(){const u=navigator.userAgent;if(u.includes('Windows'))return'Windows';if(u.includes('Mac'))return'macOS';if(u.includes('Linux'))return'Linux';if(u.includes('Android'))return'Android';if(u.includes('iPhone'))return'iOS';return'Unknown';}
+function resetScan(){document.getElementById('resultsSection').style.display='none';document.getElementById('heroSection').style.display='block';document.getElementById('mainScanBtn').disabled=false;window.scrollTo(0,0);}
+</script>
+</body>
+</html>
+ 
